@@ -58,6 +58,7 @@ const defaultSettings = {
     jsonhVersion: "Latest",
     checkDuplicateProperties: true,
     checkNestedBracelessObjects: true,
+    checkUnrecognizedEscapeSequences: true,
 };
 let globalSettings = defaultSettings;
 // Cache the settings of all open documents
@@ -196,6 +197,59 @@ async function validateTextDocument(textDocument) {
                 }
                 // String
                 case json_token_type_1.default.String: {
+                    // Report unrecognized escape sequences
+                    if (settings.checkUnrecognizedEscapeSequences) {
+                        const rawString = textDocument.getText({
+                            start: textDocument.positionAt(startTokenCharCounter),
+                            end: textDocument.positionAt(jsonhReader.charCounter),
+                        });
+                        const recognizedEscapeSequences = [
+                            '\\',
+                            'b',
+                            'f',
+                            'n',
+                            'r',
+                            't',
+                            'v',
+                            '0',
+                            'a',
+                            'e',
+                            'u',
+                            'x',
+                            'U',
+                            '\n',
+                            '\r',
+                            '\u2028',
+                            '\u2029',
+                        ];
+                        let searchIndex = 0;
+                        while (true) {
+                            // Find escape sequence
+                            if (searchIndex >= rawString.length) {
+                                break;
+                            }
+                            searchIndex = rawString.indexOf('\\', searchIndex);
+                            if (searchIndex < 0) {
+                                break;
+                            }
+                            // Ensure escape sequence is not recognized
+                            if (searchIndex + 1 < rawString.length && !recognizedEscapeSequences.includes(rawString[searchIndex + 1])) {
+                                // Report unrecognized escape sequence warning
+                                const unrecognizedEscapeSequenceDiagnostic = {
+                                    severity: node_1.DiagnosticSeverity.Warning,
+                                    range: {
+                                        start: textDocument.positionAt(startTokenCharCounter + searchIndex),
+                                        end: textDocument.positionAt(startTokenCharCounter + searchIndex + 2),
+                                    },
+                                    message: `Unrecognized escape sequence - character will be included literally`,
+                                    source: 'JSONH',
+                                };
+                                diagnostics.push(unrecognizedEscapeSequenceDiagnostic);
+                            }
+                            // Move past escape sequence char
+                            searchIndex += 2;
+                        }
+                    }
                     const element = tokenResult.value.value;
                     if (submitElement(element)) {
                         return result_1.default.fromValue(element);
@@ -270,6 +324,7 @@ async function validateTextDocument(textDocument) {
                     case json_token_type_1.default.PropertyName: {
                         const object = currentElements.at(-1);
                         if (Object.hasOwn(object, tokenResult.value.value)) {
+                            // Report duplicate property name warning
                             const duplicatePropertyDiagnostic = {
                                 severity: node_1.DiagnosticSeverity.Warning,
                                 range: {
@@ -289,6 +344,7 @@ async function validateTextDocument(textDocument) {
                 if (tokenResult.value.jsonType === json_token_type_1.default.StartObject) {
                     if (currentElements.length > 1) {
                         if (textDocumentText.at(jsonhReader.charCounter - 1) !== '{') {
+                            // Report nested braceless object warning
                             const nestedBracelessObjectDiagnostic = {
                                 severity: node_1.DiagnosticSeverity.Warning,
                                 range: {
@@ -307,7 +363,7 @@ async function validateTextDocument(textDocument) {
             jsonhReader.hasToken();
             startTokenCharCounter = jsonhReader.charCounter;
         }
-        // Report end of input
+        // Report end of input error
         const endOfInputErrorDiagnostic = {
             severity: node_1.DiagnosticSeverity.Error,
             range: {

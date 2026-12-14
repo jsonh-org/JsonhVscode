@@ -83,6 +83,13 @@
           "default": true,
           "description": "Whether to enable nested braceless object warnings.",
           "order": 3
+        },
+        "jsonhLanguageServer.checkUnrecognizedEscapeSequences": {
+          "scope": "resource",
+          "type": "boolean",
+          "default": true,
+          "description": "Whether to enable unrecognized string escape sequence warnings.",
+          "order": 4
         }
       }
     },
