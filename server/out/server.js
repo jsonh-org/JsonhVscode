@@ -18,6 +18,25 @@ const connection = (0, node_1.createConnection)(node_1.ProposedFeatures.all);
 const documents = new node_1.TextDocuments(vscode_languageserver_textdocument_1.TextDocument);
 let hasConfigurationCapability = false;
 let hasWorkspaceFolderCapability = false;
+const recognizedEscapeSequences = [
+    '\\',
+    'b',
+    'f',
+    'n',
+    'r',
+    't',
+    'v',
+    '0',
+    'a',
+    'e',
+    'u',
+    'x',
+    'U',
+    '\n',
+    '\r',
+    '\u2028',
+    '\u2029',
+];
 connection.onInitialize((params) => {
     const capabilities = params.capabilities;
     // Does the client support the `workspace/configuration` request?
@@ -204,25 +223,6 @@ async function validateTextDocument(textDocument) {
                             end: textDocument.positionAt(jsonhReader.charCounter),
                         });
                         if (!rawString.startsWith('@')) {
-                            const recognizedEscapeSequences = [
-                                '\\',
-                                'b',
-                                'f',
-                                'n',
-                                'r',
-                                't',
-                                'v',
-                                '0',
-                                'a',
-                                'e',
-                                'u',
-                                'x',
-                                'U',
-                                '\n',
-                                '\r',
-                                '\u2028',
-                                '\u2029',
-                            ];
                             let searchIndex = 0;
                             while (true) {
                                 // Find escape sequence

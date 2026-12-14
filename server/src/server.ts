@@ -37,6 +37,26 @@ const documents = new TextDocuments(TextDocument);
 let hasConfigurationCapability: boolean = false;
 let hasWorkspaceFolderCapability: boolean = false;
 
+const recognizedEscapeSequences: string[] = [
+	'\\',
+	'b',
+	'f',
+	'n',
+	'r',
+	't',
+	'v',
+	'0',
+	'a',
+	'e',
+	'u',
+	'x',
+	'U',
+	'\n',
+	'\r',
+	'\u2028',
+	'\u2029',
+];
+
 connection.onInitialize((params: InitializeParams) => {
 	const capabilities: ClientCapabilities = params.capabilities;
 
@@ -253,25 +273,6 @@ async function validateTextDocument(textDocument: TextDocument): Promise<Diagnos
 							end: textDocument.positionAt(jsonhReader.charCounter),
 						});
 						if (!rawString.startsWith('@')) {
-							const recognizedEscapeSequences: string[] = [
-								'\\',
-								'b',
-								'f',
-								'n',
-								'r',
-								't',
-								'v',
-								'0',
-								'a',
-								'e',
-								'u',
-								'x',
-								'U',
-								'\n',
-								'\r',
-								'\u2028',
-								'\u2029',
-							];
 							let searchIndex: number = 0;
 							while (true) {
 								// Find escape sequence
