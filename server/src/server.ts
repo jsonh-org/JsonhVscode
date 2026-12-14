@@ -252,51 +252,53 @@ async function validateTextDocument(textDocument: TextDocument): Promise<Diagnos
 							start: textDocument.positionAt(startTokenCharCounter),
 							end: textDocument.positionAt(jsonhReader.charCounter),
 						});
-						const recognizedEscapeSequences: string[] = [
-							'\\',
-							'b',
-							'f',
-							'n',
-							'r',
-							't',
-							'v',
-							'0',
-							'a',
-							'e',
-							'u',
-							'x',
-							'U',
-							'\n',
-							'\r',
-							'\u2028',
-							'\u2029',
-						];
-						let searchIndex: number = 0;
-						while (true) {
-							// Find escape sequence
-							if (searchIndex >= rawString.length) {
-								break;
-							}
-							searchIndex = rawString.indexOf('\\', searchIndex);
-							if (searchIndex < 0) {
-								break;
-							}
-							// Ensure escape sequence is not recognized
-							if (searchIndex + 1 < rawString.length && !recognizedEscapeSequences.includes(rawString[searchIndex + 1])) {
-								// Report unrecognized escape sequence warning
-								const unrecognizedEscapeSequenceDiagnostic: Diagnostic = {
-									severity: DiagnosticSeverity.Warning,
-									range: {
-										start: textDocument.positionAt(startTokenCharCounter + searchIndex),
-										end: textDocument.positionAt(startTokenCharCounter + searchIndex + 2),
-									},
-									message: `Unrecognized escape sequence - character will be included literally`,
-									source: 'JSONH',
+						if (!rawString.startsWith('@')) {
+							const recognizedEscapeSequences: string[] = [
+								'\\',
+								'b',
+								'f',
+								'n',
+								'r',
+								't',
+								'v',
+								'0',
+								'a',
+								'e',
+								'u',
+								'x',
+								'U',
+								'\n',
+								'\r',
+								'\u2028',
+								'\u2029',
+							];
+							let searchIndex: number = 0;
+							while (true) {
+								// Find escape sequence
+								if (searchIndex >= rawString.length) {
+									break;
 								}
-								diagnostics.push(unrecognizedEscapeSequenceDiagnostic);
+								searchIndex = rawString.indexOf('\\', searchIndex);
+								if (searchIndex < 0) {
+									break;
+								}
+								// Ensure escape sequence is not recognized
+								if (searchIndex + 1 < rawString.length && !recognizedEscapeSequences.includes(rawString[searchIndex + 1])) {
+									// Report unrecognized escape sequence warning
+									const unrecognizedEscapeSequenceDiagnostic: Diagnostic = {
+										severity: DiagnosticSeverity.Warning,
+										range: {
+											start: textDocument.positionAt(startTokenCharCounter + searchIndex),
+											end: textDocument.positionAt(startTokenCharCounter + searchIndex + 2),
+										},
+										message: `Unrecognized escape sequence - character will be included literally`,
+										source: 'JSONH',
+									}
+									diagnostics.push(unrecognizedEscapeSequenceDiagnostic);
+								}
+								// Move past escape sequence char
+								searchIndex += 2;
 							}
-							// Move past escape sequence char
-							searchIndex += 2;
 						}
 					}
 					const element: string = tokenResult.value.value;
