@@ -233,7 +233,7 @@ async function validateTextDocument(textDocument) {
                                 if (searchIndex < 0) {
                                     break;
                                 }
-                                // Ensure escape sequence is not recognized
+                                // Check if escape sequence is unrecognized
                                 if (searchIndex + 1 < rawString.length && !recognizedEscapeSequences.includes(rawString[searchIndex + 1])) {
                                     // Report unrecognized escape sequence warning
                                     const unrecognizedEscapeSequenceDiagnostic = {
