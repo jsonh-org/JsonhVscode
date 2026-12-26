@@ -120,7 +120,10 @@ export function activate(context: vscode.ExtensionContext): void {
 	// Options to control the language client
 	const clientOptions: LanguageClientOptions = {
 		// Register the server for plain text documents
-		documentSelector: [{ scheme: 'file', language: 'jsonh' }],
+		documentSelector: [
+			{ scheme: 'file', language: 'jsonh' },
+			{ scheme: 'untitled', language: 'jsonh' },
+		],
 		synchronize: {
 			// Notify the server about file changes to '.clientrc files contained in the workspace
 			fileEvents: vscode.workspace.createFileSystemWatcher('**/.clientrc')
