@@ -37,7 +37,7 @@ const documents = new TextDocuments(TextDocument);
 let hasConfigurationCapability: boolean = false;
 let hasWorkspaceFolderCapability: boolean = false;
 
-const recognizedEscapeSequences: string[] = [
+const recognizedEscapeSequences: ReadonlyArray<string> = [
 	'\\',
 	'b',
 	'f',
