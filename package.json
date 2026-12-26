@@ -84,11 +84,11 @@
           "description": "Whether to enable nested braceless object warnings.",
           "order": 3
         },
-        "jsonhLanguageServer.checkUnrecognizedEscapeSequences": {
+        "jsonhLanguageServer.checkRedundantEscapeSequences": {
           "scope": "resource",
           "type": "boolean",
           "default": true,
-          "description": "Whether to enable unrecognized string escape sequence warnings.",
+          "description": "Whether to enable redundant string escape sequence warnings.",
           "order": 4
         }
       }

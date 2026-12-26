@@ -77,7 +77,7 @@ const defaultSettings = {
     jsonhVersion: "Latest",
     checkDuplicateProperties: true,
     checkNestedBracelessObjects: true,
-    checkUnrecognizedEscapeSequences: true,
+    checkRedundantEscapeSequences: true,
 };
 let globalSettings = defaultSettings;
 // Cache the settings of all open documents
@@ -216,8 +216,8 @@ async function validateTextDocument(textDocument) {
                 }
                 // String
                 case json_token_type_1.default.String: {
-                    // Report unrecognized escape sequences
-                    if (settings.checkUnrecognizedEscapeSequences) {
+                    // Report redundant escape sequences
+                    if (settings.checkRedundantEscapeSequences) {
                         const rawString = textDocument.getText({
                             start: textDocument.positionAt(startTokenCharCounter),
                             end: textDocument.positionAt(jsonhReader.charCounter),
@@ -233,19 +233,19 @@ async function validateTextDocument(textDocument) {
                                 if (searchIndex < 0) {
                                     break;
                                 }
-                                // Check if escape sequence is unrecognized
+                                // Check if escape sequence is redundant
                                 if (searchIndex + 1 < rawString.length && !recognizedEscapeSequences.includes(rawString[searchIndex + 1])) {
-                                    // Report unrecognized escape sequence warning
-                                    const unrecognizedEscapeSequenceDiagnostic = {
+                                    // Report redundant escape sequence warning
+                                    const redundantEscapeSequenceDiagnostic = {
                                         severity: node_1.DiagnosticSeverity.Warning,
                                         range: {
                                             start: textDocument.positionAt(startTokenCharCounter + searchIndex),
                                             end: textDocument.positionAt(startTokenCharCounter + searchIndex + 2),
                                         },
-                                        message: `Unrecognized escape sequence - character will be included literally`,
+                                        message: `Redundant escape sequence - character will be included literally`,
                                         source: 'JSONH',
                                     };
-                                    diagnostics.push(unrecognizedEscapeSequenceDiagnostic);
+                                    diagnostics.push(redundantEscapeSequenceDiagnostic);
                                 }
                                 // Move past escape sequence char
                                 searchIndex += 2;
