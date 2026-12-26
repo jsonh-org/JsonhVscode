@@ -18,7 +18,7 @@ const connection = (0, node_1.createConnection)(node_1.ProposedFeatures.all);
 const documents = new node_1.TextDocuments(vscode_languageserver_textdocument_1.TextDocument);
 let hasConfigurationCapability = false;
 let hasWorkspaceFolderCapability = false;
-const recognizedEscapeSequences = [
+const escapeSequenceCharacters = [
     '\\',
     'b',
     'f',
@@ -36,6 +36,19 @@ const recognizedEscapeSequences = [
     '\r',
     '\u2028',
     '\u2029',
+];
+const reservedCharacters = [
+    ',',
+    ':',
+    '[',
+    ']',
+    '{',
+    '}',
+    '/',
+    '#',
+    '"',
+    '\'',
+    '@',
 ];
 connection.onInitialize((params) => {
     const capabilities = params.capabilities;
@@ -223,6 +236,10 @@ async function validateTextDocument(textDocument) {
                             end: textDocument.positionAt(jsonhReader.charCounter),
                         });
                         if (!rawString.startsWith('@')) {
+                            const isQuotedString = rawString.startsWith("\"")
+                                || rawString.startsWith("'")
+                                || rawString.startsWith("@\"")
+                                || rawString.startsWith("@\'");
                             let searchIndex = 0;
                             while (true) {
                                 // Find escape sequence
@@ -234,7 +251,9 @@ async function validateTextDocument(textDocument) {
                                     break;
                                 }
                                 // Check if escape sequence is redundant
-                                if (searchIndex + 1 < rawString.length && !recognizedEscapeSequences.includes(rawString[searchIndex + 1])) {
+                                if (searchIndex + 1 < rawString.length
+                                    && !escapeSequenceCharacters.includes(rawString[searchIndex + 1])
+                                    && !(!isQuotedString && reservedCharacters.includes(rawString[searchIndex + 1]))) {
                                     // Report redundant escape sequence warning
                                     const redundantEscapeSequenceDiagnostic = {
                                         severity: node_1.DiagnosticSeverity.Warning,

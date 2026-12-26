@@ -37,7 +37,7 @@ const documents = new TextDocuments(TextDocument);
 let hasConfigurationCapability: boolean = false;
 let hasWorkspaceFolderCapability: boolean = false;
 
-const recognizedEscapeSequences: ReadonlyArray<string> = [
+const escapeSequenceCharacters: ReadonlyArray<string> = [
 	'\\',
 	'b',
 	'f',
@@ -56,6 +56,20 @@ const recognizedEscapeSequences: ReadonlyArray<string> = [
 	'\u2028',
 	'\u2029',
 ];
+
+const reservedCharacters: ReadonlyArray<string> = [
+	',',
+	':',
+	'[',
+	']',
+	'{',
+	'}',
+	'/',
+	'#',
+	'"',
+	'\'',
+	'@',
+]
 
 connection.onInitialize((params: InitializeParams) => {
 	const capabilities: ClientCapabilities = params.capabilities;
@@ -273,6 +287,13 @@ async function validateTextDocument(textDocument: TextDocument): Promise<Diagnos
 							end: textDocument.positionAt(jsonhReader.charCounter),
 						});
 						if (!rawString.startsWith('@')) {
+							const isQuotelessString: boolean = !(
+								rawString.startsWith("\"")
+								|| rawString.startsWith("'")
+								|| rawString.startsWith("@\"")
+								|| rawString.startsWith("@\'")
+							);
+
 							let searchIndex: number = 0;
 							while (true) {
 								// Find escape sequence
@@ -284,7 +305,10 @@ async function validateTextDocument(textDocument: TextDocument): Promise<Diagnos
 									break;
 								}
 								// Check if escape sequence is redundant
-								if (searchIndex + 1 < rawString.length && !recognizedEscapeSequences.includes(rawString[searchIndex + 1])) {
+								if (searchIndex + 1 < rawString.length
+									&& !escapeSequenceCharacters.includes(rawString[searchIndex + 1])
+									&& !(isQuotelessString && reservedCharacters.includes(rawString[searchIndex + 1]))
+								) {
 									// Report redundant escape sequence warning
 									const redundantEscapeSequenceDiagnostic: Diagnostic = {
 										severity: DiagnosticSeverity.Warning,
