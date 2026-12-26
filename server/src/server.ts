@@ -37,7 +37,7 @@ const documents = new TextDocuments(TextDocument);
 let hasConfigurationCapability: boolean = false;
 let hasWorkspaceFolderCapability: boolean = false;
 
-const escapeSequenceCharacters: ReadonlyArray<string> = [
+const nonRedundantEscapesInStrings: ReadonlyArray<string> = [
 	'\\',
 	'b',
 	'f',
@@ -57,7 +57,7 @@ const escapeSequenceCharacters: ReadonlyArray<string> = [
 	'\u2029',
 ];
 
-const reservedCharacters: ReadonlyArray<string> = [
+const nonRedundantEscapesInQuotelessStrings: ReadonlyArray<string> = [
 	',',
 	':',
 	'[',
@@ -70,6 +70,22 @@ const reservedCharacters: ReadonlyArray<string> = [
 	'\'',
 	'@',
 ]
+
+const nonRedundantEscapesAtStartOfQuotelessStrings: ReadonlyArray<string> = [
+	'0',
+	'1',
+	'2',
+	'3',
+	'4',
+	'5',
+	'6',
+	'7',
+	'8',
+	'9',
+	'.',
+	'+',
+	'-',
+];
 
 connection.onInitialize((params: InitializeParams) => {
 	const capabilities: ClientCapabilities = params.capabilities;
@@ -306,8 +322,9 @@ async function validateTextDocument(textDocument: TextDocument): Promise<Diagnos
 								}
 								// Check if escape sequence is redundant
 								if (searchIndex + 1 < rawString.length
-									&& !escapeSequenceCharacters.includes(rawString[searchIndex + 1])
-									&& !(isQuotelessString && reservedCharacters.includes(rawString[searchIndex + 1]))
+									&& !nonRedundantEscapesInStrings.includes(rawString[searchIndex + 1])
+									&& !(isQuotelessString && nonRedundantEscapesInQuotelessStrings.includes(rawString[searchIndex + 1]))
+									&& !(searchIndex == 0 && isQuotelessString && nonRedundantEscapesAtStartOfQuotelessStrings.includes(rawString[searchIndex + 1]))
 								) {
 									// Report redundant escape sequence warning
 									const redundantEscapeSequenceDiagnostic: Diagnostic = {

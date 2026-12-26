@@ -18,7 +18,7 @@ const connection = (0, node_1.createConnection)(node_1.ProposedFeatures.all);
 const documents = new node_1.TextDocuments(vscode_languageserver_textdocument_1.TextDocument);
 let hasConfigurationCapability = false;
 let hasWorkspaceFolderCapability = false;
-const escapeSequenceCharacters = [
+const nonRedundantEscapesInStrings = [
     '\\',
     'b',
     'f',
@@ -37,7 +37,7 @@ const escapeSequenceCharacters = [
     '\u2028',
     '\u2029',
 ];
-const reservedCharacters = [
+const nonRedundantEscapesInQuotelessStrings = [
     ',',
     ':',
     '[',
@@ -49,6 +49,21 @@ const reservedCharacters = [
     '"',
     '\'',
     '@',
+];
+const nonRedundantEscapesAtStartOfQuotelessStrings = [
+    '0',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '.',
+    '+',
+    '-',
 ];
 connection.onInitialize((params) => {
     const capabilities = params.capabilities;
@@ -236,10 +251,10 @@ async function validateTextDocument(textDocument) {
                             end: textDocument.positionAt(jsonhReader.charCounter),
                         });
                         if (!rawString.startsWith('@')) {
-                            const isQuotedString = rawString.startsWith("\"")
+                            const isQuotelessString = !(rawString.startsWith("\"")
                                 || rawString.startsWith("'")
                                 || rawString.startsWith("@\"")
-                                || rawString.startsWith("@\'");
+                                || rawString.startsWith("@\'"));
                             let searchIndex = 0;
                             while (true) {
                                 // Find escape sequence
@@ -252,8 +267,9 @@ async function validateTextDocument(textDocument) {
                                 }
                                 // Check if escape sequence is redundant
                                 if (searchIndex + 1 < rawString.length
-                                    && !escapeSequenceCharacters.includes(rawString[searchIndex + 1])
-                                    && !(!isQuotedString && reservedCharacters.includes(rawString[searchIndex + 1]))) {
+                                    && !nonRedundantEscapesInStrings.includes(rawString[searchIndex + 1])
+                                    && !(isQuotelessString && nonRedundantEscapesInQuotelessStrings.includes(rawString[searchIndex + 1]))
+                                    && !(searchIndex == 0 && isQuotelessString && nonRedundantEscapesAtStartOfQuotelessStrings.includes(rawString[searchIndex + 1]))) {
                                     // Report redundant escape sequence warning
                                     const redundantEscapeSequenceDiagnostic = {
                                         severity: node_1.DiagnosticSeverity.Warning,
