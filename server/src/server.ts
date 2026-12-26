@@ -37,7 +37,7 @@ const documents = new TextDocuments(TextDocument);
 let hasConfigurationCapability: boolean = false;
 let hasWorkspaceFolderCapability: boolean = false;
 
-const nonRedundantEscapesInStrings: ReadonlyArray<string> = [
+const nonRedundantEscapesInStrings: readonly string[] = [
 	'\\',
 	'b',
 	'f',
@@ -56,8 +56,7 @@ const nonRedundantEscapesInStrings: ReadonlyArray<string> = [
 	'\u2028',
 	'\u2029',
 ];
-
-const nonRedundantEscapesInQuotelessStrings: ReadonlyArray<string> = [
+const nonRedundantEscapesInQuotelessStrings: readonly string[] = [
 	',',
 	':',
 	'[',
@@ -69,9 +68,8 @@ const nonRedundantEscapesInQuotelessStrings: ReadonlyArray<string> = [
 	'"',
 	'\'',
 	'@',
-]
-
-const nonRedundantEscapesAtStartOfQuotelessStrings: ReadonlyArray<string> = [
+];
+const nonRedundantEscapesAtStartOfQuotelessStrings: readonly string[] = [
 	'0',
 	'1',
 	'2',
@@ -86,6 +84,31 @@ const nonRedundantEscapesAtStartOfQuotelessStrings: ReadonlyArray<string> = [
 	'+',
 	'-',
 ];
+const nonRedundantKeywordEscapesInQuotelessStrings: readonly string[] = [
+	"null",
+	"true",
+	"false",
+];
+const whitespaceChars: string[] = [
+	'\u0020', '\u00A0', '\u1680', '\u2000', '\u2001', '\u2002', '\u2003', '\u2004', '\u2005',
+	'\u2006', '\u2007', '\u2008', '\u2009', '\u200A', '\u202F', '\u205F', '\u3000', '\u2028',
+	'\u2029', '\u0009', '\u000A', '\u000B', '\u000C', '\u000D', '\u0085',
+];
+
+function trimAny(input: string, trimChars: readonly string[]): string {
+	let start: number = 0;
+	let end: number = input.length;
+
+	while (start < end && trimChars.includes(input.at(start)!)) {
+		start++;
+	}
+
+	while (end > start && trimChars.includes(input.at(end - 1)!)) {
+		end--;
+	}
+
+	return input.slice(start, end);
+}
 
 connection.onInitialize((params: InitializeParams) => {
 	const capabilities: ClientCapabilities = params.capabilities;
@@ -298,17 +321,15 @@ async function validateTextDocument(textDocument: TextDocument): Promise<Diagnos
 				case JsonTokenType.String: {
 					// Report redundant escape sequences
 					if (settings.checkRedundantEscapeSequences) {
-						const rawString: string = textDocument.getText({
-							start: textDocument.positionAt(startTokenCharCounter),
-							end: textDocument.positionAt(jsonhReader.charCounter),
-						});
+						const rawString: string = trimAny(
+							textDocument.getText({
+								start: textDocument.positionAt(startTokenCharCounter),
+								end: textDocument.positionAt(jsonhReader.charCounter),
+							}),
+							whitespaceChars
+						);
 						if (!rawString.startsWith('@')) {
-							const isQuotelessString: boolean = !(
-								rawString.startsWith("\"")
-								|| rawString.startsWith("'")
-								|| rawString.startsWith("@\"")
-								|| rawString.startsWith("@\'")
-							);
+							const isQuotelessString: boolean = !rawString.startsWith('"') && !rawString.startsWith('\'');
 
 							let searchIndex: number = 0;
 							while (true) {
@@ -325,6 +346,7 @@ async function validateTextDocument(textDocument: TextDocument): Promise<Diagnos
 									&& !nonRedundantEscapesInStrings.includes(rawString[searchIndex + 1])
 									&& !(isQuotelessString && nonRedundantEscapesInQuotelessStrings.includes(rawString[searchIndex + 1]))
 									&& !(searchIndex == 0 && isQuotelessString && nonRedundantEscapesAtStartOfQuotelessStrings.includes(rawString[searchIndex + 1]))
+									&& !(isQuotelessString && nonRedundantKeywordEscapesInQuotelessStrings.includes(rawString.slice(0, searchIndex) + rawString.slice(searchIndex + 1)))
 								) {
 									// Report redundant escape sequence warning
 									const redundantEscapeSequenceDiagnostic: Diagnostic = {
